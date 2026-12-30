@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chapter 47: I The Fake, And The Betrayal of Friends</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --crimson: #dc2626;
+      --crimson-dark: #7f1d1d;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --bg-dark: #0a0608;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background-color: var(--bg-dark); color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-gothic { font-family: 'Cinzel', serif; }
+    #game-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(20,10,12,0.8); }
+    ::-webkit-scrollbar-thumb { background: #b91c1c; border-radius: 3px; }
+
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(18, 10, 14, 0.90), rgba(10, 6, 8, 0.95));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), inset 0 0 15px rgba(220, 38, 38, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    .btn-crimson {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 1px solid #f59e0b;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45);
+      transition: all 0.15s ease;
+    }
+    .btn-crimson:hover { transform: translateY(-1px); filter: brightness(1.15); box-shadow: 0 6px 20px rgba(220, 38, 38, 0.65); }
+    .btn-crimson:active { transform: translateY(1px); }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border: 1px solid #fde68a;
+      color: #0a0608;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      transition: all 0.15s ease;
+    }
+    .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.12); }
+
+    .btn-hud {
+      background: rgba(15, 10, 12, 0.85);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      transition: all 0.15s ease;
+    }
+    .btn-hud:hover { background: rgba(153, 27, 27, 0.65); border-color: #fde68a; }
+
+    /* Floating damage numbers */
+    .dmg-float {
+      position: fixed; pointer-events: none; z-index: 25;
+      font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,0.95);
+      animation: floatUp 0.9s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(0.85); }
+    }
+    /* Nameplates */
+    .nameplate {
+      position: fixed; pointer-events: none; z-index: 12;
+      transform: translate(-50%, -100%);
+      white-space: nowrap; text-shadow: 0 2px 4px rgba(0,0,0,0.95);
+    }
+    .pulse-ring {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(220, 38, 38, 0.5); }
+      50% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.85); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Three.js Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Floating World Labels (Nameplates & Damage Numbers) -->
+  <div id="world-labels"></div>
+
+  <!-- TITLE SCREEN OVERLAY -->
+  <div id="title-screen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-3xl w-full p-6 sm:p-8 text-center relative overflow-hidden">
+      <div class="text-amber-400 text-xs sm:text-sm tracking-[0.25em] uppercase font-semibold mb-1">From The Creations of The Rages Band • April 7, 2017</div>
+      <h1 class="font-gothic text-2xl sm:text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-red-500 to-red-800 drop-shadow mb-2">
+        CHAPTER 47
+      </h1>
+      <h2 class="font-gothic text-base sm:text-xl text-amber-100/90 mb-5">
+        I The Fake, And The Betrayal of Friends
+      </h2>
+
+      <!-- Class Selector -->
+      <div class="mb-5">
+        <div class="text-xs uppercase tracking-widest text-amber-300 mb-2">Choose Your Class</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button data-class="darkRage" class="class-btn active p-3 rounded-xl border-2 border-amber-400 bg-red-950/60 text-left transition">
+            <div class="font-gothic font-bold text-amber-300 text-sm">Dark Rage</div>
+            <div class="text-[11px] text-gray-300 mt-0.5">Balanced Fighter • Solid HP, ATK &amp; Rage</div>
+          </button>
+          <button data-class="angryPsych" class="class-btn p-3 rounded-xl border border-gray-600 bg-black/50 text-left transition">
+            <div class="font-gothic font-bold text-sky-300 text-sm">Angry Psychologist</div>
+            <div class="text-[11px] text-gray-300 mt-0.5">High Shockwave &amp; Faster Cooldown</div>
+          </button>
+          <button data-class="darkAnger" class="class-btn p-3 rounded-xl border border-gray-600 bg-black/50 text-left transition">
+            <div class="font-gothic font-bold text-red-400 text-sm">Dark Anger Alter</div>
+            <div class="text-[11px] text-gray-300 mt-0.5">High ATK &amp; Speed • Brutal Strikes</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Highscore Preview -->
+      <div class="flex flex-wrap justify-center gap-3 text-xs bg-black/50 rounded-xl p-2.5 border border-amber-500/20 mb-6">
+        <span>Best Score: <b id="ts-best-score" class="text-amber-300">0</b></span>
+        <span>•</span>
+        <span>Highest Level: <b id="ts-best-lvl" class="text-red-400">1</b></span>
+        <span>•</span>
+        <span>Best Endless: <b id="ts-best-endless" class="text-amber-400">0/100</b></span>
+        <span>•</span>
+        <span>Bosses Defeated: <b id="ts-best-boss" class="text-rose-400">0</b></span>
+      </div>
+
+      <!-- Start Buttons -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <button id="btn-start-story" class="btn-crimson px-7 py-3.5 rounded-xl font-gothic font-bold text-base tracking-wider text-white">
+          PLAY STORY
+        </button>
+        <button id="btn-start-endless" class="btn-gold px-7 py-3.5 rounded-xl font-gothic font-bold text-base tracking-wider">
+          START ENDLESS (LVL 1-100)
+        </button>
+      </div>
+
+      <div class="mt-5 text-[11px] text-gray-400 flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <span><b>WASD/Arrows</b> Move</span>
+        <span><b>Left Click / F</b> Attack</span>
+        <span><b>SPACEBAR</b> Shockwave</span>
+        <span><b>V</b> 3P/1P View</span>
+        <span><b>Q/E or Drag</b> Rotate Cam</span>
+        <span><b>T</b> Talk NPC</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD OVERLAY -->
+  <div id="hud" class="hidden fixed inset-0 pointer-events-none z-20 p-2 sm:p-3 flex flex-col justify-between">
+    <!-- Top Row -->
+    <div class="flex justify-between items-start gap-2">
+      <!-- Top Left: Player Stats -->
+      <div class="glass-panel rounded-xl p-2.5 w-64 sm:w-72 pointer-events-auto">
+        <div class="flex items-center justify-between mb-1">
+          <div class="font-gothic text-xs sm:text-sm font-bold text-amber-300 truncate" id="hud-name">Dark Rage</div>
+          <div class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-900/80 border border-amber-500/40 text-amber-200" id="hud-lvl">LVL 1</div>
+        </div>
+        <!-- HP Bar -->
+        <div class="w-full h-3.5 bg-black/80 rounded-full overflow-hidden border border-red-500/40 relative mb-1">
+          <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-red-700 via-red-500 to-rose-400 transition-all duration-150" style="width: 100%"></div>
+          <div id="hud-hp-text" class="absolute inset-0 text-[9px] font-bold flex items-center justify-center text-white drop-shadow">100 / 100</div>
+        </div>
+        <!-- Shockwave / Rage Bar -->
+        <div class="w-full h-2.5 bg-black/80 rounded-full overflow-hidden border border-amber-500/40 relative mb-1">
+          <div id="hud-rage-bar" class="h-full bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-200 transition-all duration-100" style="width: 100%"></div>
+          <div id="hud-rage-text" class="absolute inset-0 text-[8px] font-bold flex items-center justify-center text-black drop-shadow">SHOCKWAVE READY (SPACE)</div>
+        </div>
+        <!-- XP Bar -->
+        <div class="w-full h-1.5 bg-black/80 rounded-full overflow-hidden">
+          <div id="hud-xp-bar" class="h-full bg-sky-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-gray-300 mt-1">
+          <span>Score: <b id="hud-score" class="text-amber-300">0</b></span>
+          <span>Best: <b id="hud-highscore" class="text-amber-400">0</b></span>
+          <span id="hud-sp-badge" class="text-sky-300 font-bold hidden">SP: 0</span>
+        </div>
+      </div>
+
+      <!-- Top Center: Mode / Wave / Boss HP -->
+      <div class="flex flex-col items-center gap-1.5 max-w-xs sm:max-w-md w-full px-1">
+        <div class="glass-panel rounded-full px-3 py-1 text-[11px] sm:text-xs font-gothic font-bold text-amber-200 tracking-wider flex items-center gap-2">
+          <span id="hud-mode">STORY • STAGE 1</span>
+          <span class="text-red-400">|</span>
+          <span id="hud-enemies">Enemies: 0</span>
+        </div>
+        <!-- Boss HP Bar (shown when boss is alive) -->
+        <div id="boss-hp-wrap" class="hidden glass-panel rounded-xl px-3 py-1.5 w-full border border-red-500/70">
+          <div class="flex justify-between text-[11px] font-gothic font-bold text-red-300 mb-0.5">
+            <span id="boss-name">BOSS</span>
+            <span id="boss-hp-text">0 / 0</span>
+          </div>
+          <div class="w-full h-3 bg-black rounded-full overflow-hidden border border-amber-500/40">
+            <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-purple-700 via-red-600 to-amber-500 transition-all duration-150" style="width: 100%"></div>
+          </div>
+        </div>
+        <!-- Current Quest Tracker -->
+        <div id="hud-quest" class="hidden md:block glass-panel rounded-lg px-2.5 py-1 text-[10px] text-amber-100/90 text-center">
+          Quest: Confront Octon &amp; Moron at the Courtyard
+        </div>
+      </div>
+
+      <!-- Top Right: Mini-map -->
+      <div class="flex flex-col items-end gap-1.5">
+        <div class="glass-panel rounded-full p-1 pointer-events-auto">
+          <canvas id="minimap" width="96" height="96" class="rounded-full block bg-black/80" style="width:84px;height:84px;"></canvas>
+        </div>
+        <div class="text-[9px] text-amber-200/80 glass-panel rounded px-1.5 py-0.5" id="hud-voice-tag">Voice: Doom+Asian</div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: Dialogue Toast + Compact Action Buttons -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-2">
+      <!-- Dialogue Banner -->
+      <div id="dialogue-box" class="hidden glass-panel rounded-xl px-3.5 py-2 max-w-md w-full pointer-events-auto border-l-4 border-l-amber-400">
+        <div class="flex items-center justify-between">
+          <span id="dialogue-speaker" class="font-gothic text-xs font-bold text-amber-300">Dark Rage</span>
+          <button onclick="document.getElementById('dialogue-box').classList.add('hidden')" class="text-xs text-gray-400 hover:text-white">✕</button>
+        </div>
+        <p id="dialogue-text" class="text-[11px] sm:text-xs text-gray-100 mt-0.5 leading-snug"></p>
+      </div>
+
+      <!-- Right: Action Buttons -->
+      <div class="flex flex-wrap justify-center gap-1.5 pointer-events-auto ml-auto">
+        <button id="btn-view" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">3P / 1P (V)</button>
+        <button onclick="openModal('modal-rig')" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">Rig Info</button>
+        <button onclick="openModal('modal-skills')" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">Skills</button>
+        <button onclick="openModal('modal-inv')" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">Inventory</button>
+        <button onclick="openModal('modal-story')" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">Story</button>
+        <button onclick="openModal('modal-scores')" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">Scores</button>
+        <button id="btn-voice-mode" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-amber-300">Voice</button>
+        <button id="btn-audio" class="btn-hud rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">SFX: ON</button>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div class="flex md:hidden justify-between items-end w-full pointer-events-none mt-1">
+      <div class="flex gap-1.5 pointer-events-auto">
+        <button id="m-left" class="btn-hud w-10 h-10 rounded-full text-sm">◄</button>
+        <div class="flex flex-col gap-1">
+          <button id="m-up" class="btn-hud w-10 h-10 rounded-full text-sm">▲</button>
+          <button id="m-down" class="btn-hud w-10 h-10 rounded-full text-sm">▼</button>
+        </div>
+        <button id="m-right" class="btn-hud w-10 h-10 rounded-full text-sm">►</button>
+      </div>
+      <div class="flex gap-2 pointer-events-auto">
+        <button id="m-atk" class="btn-crimson px-4 h-12 rounded-full text-xs font-bold">ATK</button>
+        <button id="m-shock" class="btn-gold px-4 h-12 rounded-full text-xs font-bold pulse-ring">SHOCK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOSS DEFEATED DIALOG BOX (With NEXT LEVEL & ENDLESS GAME buttons) -->
+  <div id="modal-boss-defeated" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 text-center border-2 border-amber-400">
+      <div class="text-xs uppercase tracking-[0.25em] text-red-400 font-bold mb-1">Victory Achieved</div>
+      <h3 class="font-gothic text-2xl sm:text-3xl font-black text-amber-300 mb-2">BOSS DEFEATED!</h3>
+      <p id="boss-defeated-sub" class="text-sm text-gray-200 mb-4">You have overcome the betrayal. Choose your next path.</p>
+      <div class="grid grid-cols-2 gap-2 text-xs bg-black/50 rounded-xl p-3 mb-5 border border-amber-500/20">
+        <div>Score: <b id="bd-score" class="text-amber-300">0</b></div>
+        <div>Bosses: <b id="bd-bosses" class="text-red-400">0</b></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="btn-next-level" class="btn-crimson flex-1 py-3 px-4 rounded-xl font-gothic font-bold text-sm text-white">
+          NEXT LEVEL
+        </button>
+        <button id="btn-endless-mode" class="btn-gold flex-1 py-3 px-4 rounded-xl font-gothic font-bold text-sm">
+          ENDLESS GAME
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL 100 VICTORY / NEW GAME SCREEN -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 text-center border-2 border-amber-300">
+      <h3 class="font-gothic text-3xl font-black text-amber-300 mb-2">LEVEL 100 CONQUERED!</h3>
+      <p class="text-sm text-gray-200 mb-4">You mastered Endless Mode! Your local highscores are permanently saved and will never be deleted.</p>
+      <button id="btn-new-game" class="btn-gold w-full py-3 rounded-xl font-gothic font-bold text-base">NEW GAME (KEEP HIGHSCORES)</button>
+    </div>
+  </div>
+
+  <!-- GAME OVER MODAL -->
+  <div id="modal-gameover" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 text-center border-2 border-red-600">
+      <h3 class="font-gothic text-3xl font-black text-red-500 mb-2">FALLEN IN RAGE</h3>
+      <p class="text-sm text-gray-300 mb-4">Soulmaro awaits at the crosswalk... Highscores are permanently saved.</p>
+      <div class="flex gap-2 justify-center">
+        <button id="btn-retry" class="btn-crimson flex-1 py-3 rounded-xl font-gothic font-bold text-sm text-white">TRY AGAIN</button>
+        <button id="btn-go-endless" class="btn-gold flex-1 py-3 rounded-xl font-gothic font-bold text-sm">ENDLESS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANATOMICAL RIG INSPECTOR MODAL -->
+  <div id="modal-rig" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75">
+    <div class="glass-panel rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-5">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2 mb-3">
+        <h3 class="font-gothic text-lg font-bold text-amber-300">Anatomical 3D Rig Inspector (8 Parts)</h3>
+        <button onclick="closeModals()" class="text-gray-300 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="overflow-y-auto space-y-2.5 text-xs pr-1">
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">1. Head, Cranium &amp; Facial Rig (Head, Jaw, LeftEye, RightEye)</b>
+          <p class="text-gray-300 mt-0.5">May hiwalay na Jaw bone para sa animated lip-sync/emosyon, 52 facial blendshapes concept, at Subsurface Scattering (SSS) glow sa ilong at tenga para tumagos ang ilaw sa balat.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">2. Neck &amp; Clavicles (Neck, LeftShoulder, RightShoulder)</b>
+          <p class="text-gray-300 mt-0.5">Gumagamit ng Clavicle Auto-Lift para natural na umaangat ang balikat kapag itinataas ang braso sa pag-atake.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">3. Thorax, Ribcage &amp; Abdomen (Chest, UpperChest, Spine)</b>
+          <p class="text-gray-300 mt-0.5">Hati ang bend at twist sa tatlong spine segments para natural ang paghinga (breathing idle) at pag-lean habang tumatakbo.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">4. Pelvis / Hips (Hips)</b>
+          <p class="text-gray-300 mt-0.5">Ang pinaka-root bone ng humanoid avatar kung saan nakakabit ang Center of Mass (CoM) at Root Motion.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">5. Arms + Twist Bones (UpperArm, LowerArm + Twist)</b>
+          <p class="text-gray-300 mt-0.5">Twist rotation distribution kaya hindi nagmumukhang "candy wrapper" ang braso kapag umiikot ang pulso at braso.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">6. Hands &amp; 15 Phalanges (Hand + finger segments)</b>
+          <p class="text-gray-300 mt-0.5">Hiwalay na finger blocks/segments para sa realistic weapon grip, door interaction, at combat poses.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">7. Thighs, Knees &amp; Shins (UpperLeg, LowerLeg + Pole Vectors)</b>
+          <p class="text-gray-300 mt-0.5">May hinge joint limits sa pagtakbo at combat animation para hindi bumaliktad ang tuhod.</p>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-red-500/20">
+          <b class="text-amber-300">8. Ankles, Feet &amp; Toes (Foot, Toes)</b>
+          <p class="text-gray-300 mt-0.5">Foot IK ground alignment concept para lumapat ang paa sa ground grid/crosswalk at mag-trigger ng footstep rhythm.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKILL TREE MODAL -->
+  <div id="modal-skills" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2 mb-3">
+        <h3 class="font-gothic text-lg font-bold text-amber-300">Skill Tree • SP: <span id="sk-sp">0</span></h3>
+        <button onclick="closeModals()" class="text-gray-300 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-red-300">Vitality (+30 Max HP)</b><div class="text-gray-400">Rank: <span id="sk-hp-lvl">0</span></div></div>
+          <button onclick="upgradeSkill('hp')" class="btn-crimson px-3 py-1.5 rounded font-bold">Upgrade</button>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-amber-300">Fury Strike (+8 ATK)</b><div class="text-gray-400">Rank: <span id="sk-atk-lvl">0</span></div></div>
+          <button onclick="upgradeSkill('atk')" class="btn-crimson px-3 py-1.5 rounded font-bold">Upgrade</button>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-yellow-300">Shockwave Power (+15% DMG)</b><div class="text-gray-400">Rank: <span id="sk-sw-lvl">0</span></div></div>
+          <button onclick="upgradeSkill('sw')" class="btn-crimson px-3 py-1.5 rounded font-bold">Upgrade</button>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-sky-300">Temperate Flow (-0.4s CD)</b><div class="text-gray-400">Rank: <span id="sk-cd-lvl">0</span></div></div>
+          <button onclick="upgradeSkill('cd')" class="btn-crimson px-3 py-1.5 rounded font-bold">Upgrade</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY MODAL -->
+  <div id="modal-inv" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2 mb-3">
+        <h3 class="font-gothic text-lg font-bold text-amber-300">Inventory &amp; Equipment</h3>
+        <button onclick="closeModals()" class="text-gray-300 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-emerald-300">Temperate Dopamine Injector</b><div class="text-gray-400">Heal 60% HP &amp; reset Shockwave (<span id="inv-dp">3</span> left)</div></div>
+          <button onclick="useItem('dp')" class="btn-gold px-3 py-1 rounded font-bold">USE</button>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-red-300">Broken Memories</b><div class="text-gray-400">+10 ATK (Equipped)</div></div>
+          <span class="text-amber-300 font-bold">ACTIVE</span>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-sky-300">Karma Shield</b><div class="text-gray-400">+5 DEF (Equipped)</div></div>
+          <span class="text-amber-300 font-bold">ACTIVE</span>
+        </div>
+        <div class="flex items-center justify-between p-2.5 rounded-lg bg-black/50 border border-amber-500/20">
+          <div><b class="text-yellow-300">Rage Aura</b><div class="text-gray-400">+25% Shockwave Radius (Equipped)</div></div>
+          <span class="text-amber-300 font-bold">ACTIVE</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORY CODEX MODAL -->
+  <div id="modal-story" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75">
+    <div class="glass-panel rounded-2xl max-w-xl w-full max-h-[80vh] flex flex-col p-5">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2 mb-3">
+        <h3 class="font-gothic text-lg font-bold text-amber-300">Chapter 47 Codex &amp; Moral Lesson</h3>
+        <button onclick="closeModals()" class="text-gray-300 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="overflow-y-auto text-xs text-gray-200 space-y-2.5 pr-1 leading-relaxed">
+        <p><b class="text-amber-300">Page 1-2:</b> At Rages University, Dark Rage was bullied by his pretentious friends Octon and Moron, who mocked him as "Dark Anger." Isolated and full of depression, he rejected everyone and became known as "I The Fake, And The Betrayal of Friends."</p>
+        <p><b class="text-amber-300">Page 3-5:</b> Octon and Moron studied psychology to apologize and help him, but Dark Rage injected himself with Temperate Dopamine (temper dp), burned his memories, and ended their friendship forever.</p>
+        <p><b class="text-amber-300">Page 6-7:</b> Driven by his alter ego Dark Anger, Dark Rage stepped into the crosswalk without looking and was struck in a terrible car accident. Soulmaro, the God of Death in Heaven and Hell, judged his soul for rejecting friendship.</p>
+        <div class="p-3 rounded-lg bg-red-950/60 border border-amber-500/40">
+          <b class="text-amber-300">Moral Lesson:</b>
+          <ul class="list-disc ml-4 mt-1 space-y-0.5">
+            <li>Friends to mingle with are important.</li>
+            <li>Do not underestimate bullies; karma finds what is right and wrong.</li>
+            <li>Good friends help change your future so you live with purpose and without regret.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIGHSCORES MODAL -->
+  <div id="modal-scores" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-5">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2 mb-3">
+        <h3 class="font-gothic text-lg font-bold text-amber-300">Permanent Local Highscores</h3>
+        <button onclick="closeModals()" class="text-gray-300 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between p-2.5 rounded bg-black/50"><span>Best Score</span><b id="hs-score" class="text-amber-300">0</b></div>
+        <div class="flex justify-between p-2.5 rounded bg-black/50"><span>Highest Level</span><b id="hs-lvl" class="text-red-400">1</b></div>
+        <div class="flex justify-between p-2.5 rounded bg-black/50"><span>Best Endless Level</span><b id="hs-endless" class="text-amber-400">0 / 100</b></div>
+        <div class="flex justify-between p-2.5 rounded bg-black/50"><span>Total Bosses Defeated</span><b id="hs-boss" class="text-rose-400">0</b></div>
+      </div>
+      <p class="text-[10px] text-gray-400 mt-3 text-center">Saved locally in real-time. Never deleted on New Game.</p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PERMANENT LOCAL HIGHSCORES ('rages_ch47_highscores')
+    // =========================================================================
+    const HS_KEY = 'rages_ch47_highscores';
+    let highscores = { bestScore: 0, highestLevel: 1, bestEndless: 0, bossesDefeated: 0 };
+    function loadHighscores() {
+      try {
+        const raw = localStorage.getItem(HS_KEY);
+        if (raw) highscores = Object.assign(highscores, JSON.parse(raw));
+      } catch (e) {}
+      syncHighscoreUI();
+    }
+    function saveHighscores() {
+      try { localStorage.setItem(HS_KEY, JSON.stringify(highscores)); } catch (e) {}
+      syncHighscoreUI();
+    }
+    function syncHighscoreUI() {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('ts-best-score', highscores.bestScore);
+      set('ts-best-lvl', highscores.highestLevel);
+      set('ts-best-endless', highscores.bestEndless + '/100');
+      set('ts-best-boss', highscores.bossesDefeated);
+      set('hud-highscore', highscores.bestScore);
+      set('hs-score', highscores.bestScore);
+      set('hs-lvl', highscores.highestLevel);
+      set('hs-endless', highscores.bestEndless + ' / 100');
+      set('hs-boss', highscores.bossesDefeated);
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO SFX & SYNTH MUSIC + AI VOICE (DR. DOOM + ASIAN MIX)
+    // =========================================================================
+    let audioCtx = null;
+    let sfxEnabled = true;
+    let musicTimer = null;
+    let voiceMode = 'mixed'; // 'mixed' | 'doom' | 'asian'
+    let speakingTimer = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, type, dur, vol = 0.12, endFreq = null) {
+      if (!sfxEnabled || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+    function sfxSlash() { playTone(380, 'sawtooth', 0.14, 0.1, 90); }
+    function sfxHit() { playTone(120, 'square', 0.1, 0.12, 45); }
+    function sfxLevelUp() {
+      playTone(440, 'triangle', 0.18, 0.12);
+      setTimeout(() => playTone(554, 'triangle', 0.18, 0.12), 110);
+      setTimeout(() => playTone(659, 'triangle', 0.3, 0.14), 220);
+    }
+    function sfxShockwave() {
+      playTone(110, 'sawtooth', 0.75, 0.28, 28);
+      playTone(55, 'sine', 0.85, 0.32, 22);
+    }
+    function sfxBossSpawn() {
+      playTone(90, 'sawtooth', 0.9, 0.2, 40);
+      setTimeout(() => playTone(65, 'square', 0.8, 0.15, 32), 200);
+    }
+    function startAmbientMusic() {
+      if (musicTimer) clearInterval(musicTimer);
+      const notes = [65.41, 73.42, 77.78, 65.41, 58.27, 65.41];
+      let idx = 0;
+      musicTimer = setInterval(() => {
+        if (!sfxEnabled || !audioCtx || !gameRunning) return;
+        playTone(notes[idx % notes.length], 'triangle', 0.9, 0.04, notes[idx % notes.length] * 0.98);
+        idx++;
+      }, 950);
+    }
+    function speakVoice(text, forceDoom = false) {
+      if (!sfxEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const asianVoice = voices.find(v => /fil|ja|zh|sg|en-IN|en-PH/i.test(v.lang));
+        if (forceDoom || voiceMode === 'doom') {
+          u.pitch = 0.35; u.rate = 0.82;
+        } else if (voiceMode === 'asian' && asianVoice) {
+          u.voice = asianVoice; u.pitch = 0.95; u.rate = 0.95;
+        } else {
+          // Mixed style: alternate deep doom pitch with Asian voice if available
+          if (asianVoice && Math.random() < 0.5) {
+            u.voice = asianVoice; u.pitch = 0.55; u.rate = 0.88;
+          } else {
+            u.pitch = 0.38; u.rate = 0.82;
+          }
+        }
+        window.speechSynthesis.speak(u);
+        speakingTimer = 2.6;
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, ENVIRONMENT & PROCEDURAL CAMPUS
+    // =========================================================================
+    const container = document.getElementById('game-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11080c);
+    scene.fog = new THREE.FogExp2(0x160a10, 0.017);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xfde68a, 0x2d0a12, 0.7);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffb4a2, 1.15);
+    dirLight.position.set(22, 36, 18);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+    const redGlow = new THREE.PointLight(0xdc2626, 1.4, 45);
+    redGlow.position.set(0, 6, -12);
+    scene.add(redGlow);
+
+    // Ground Courtyard Grid
+    const MAP_LIMIT = 28;
+    const groundGeo = new THREE.PlaneGeometry(68, 68);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1b1518, roughness: 0.85, metalness: 0.15 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const gridHelper = new THREE.GridHelper(64, 32, 0x7f1d1d, 0x2b1d22);
+    gridHelper.position.y = 0.02;
+    scene.add(gridHelper);
+
+    // Road & Crosswalk Zone (referencing Chapter 47 Car Accident)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x111115, roughness: 0.9 });
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(68, 7.5), roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.03, 19);
+    scene.add(road);
+
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+    for (let i = -3; i <= 3; i++) {
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 5.2), stripeMat);
+      s.rotation.x = -Math.PI / 2;
+      s.position.set(i * 1.9, 0.04, 19);
+      scene.add(s);
+    }
+
+    // Moving Car Headlights on Road
+    const carGroup = new THREE.Group();
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: 0x262626, metalness: 0.7, roughness: 0.25 }));
+    carBody.position.y = 1.0;
+    carGroup.add(carBody);
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const hl1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.35, 0.45), hlMat); hl1.position.set(2.15, 0.95, 0.65);
+    const hl2 = hl1.clone(); hl2.position.set(2.15, 0.95, -0.65);
+    carGroup.add(hl1, hl2);
+    const carLight = new THREE.PointLight(0xfef08a, 2.2, 16);
+    carLight.position.set(4.5, 1.2, 0);
+    carGroup.add(carLight);
+    carGroup.position.set(-34, 0, 19);
+    scene.add(carGroup);
+
+    // Rages University Academic Buildings
+    function addBuilding(x, z, w, h, d, color = 0x291a20) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.7 }));
+      b.position.set(x, h / 2, z);
+      b.castShadow = true; b.receiveShadow = true;
+      scene.add(b);
+      // Glowing windows
+      const winMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      for (let row = 0; row < 2; row++) {
+        for (let col = -1; col <= 1; col++) {
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), winMat);
+          win.position.set(x + col * 2.6, 3.2 + row * 3.0, z + (z < 0 ? d / 2 + 0.05 : -d / 2 - 0.05));
+          if (z > 0) win.rotation.y = Math.PI;
+          scene.add(win);
+        }
+      }
+    }
+    addBuilding(-16, -24, 14, 11, 8, 0x24161b);
+    addBuilding(0, -26, 12, 14, 9, 0x2d141c);
+    addBuilding(16, -24, 14, 10, 8, 0x24161b);
+
+    // Trees & Street Lamps
+    function addTree(x, z) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 2.4, 7), new THREE.MeshStandardMaterial({ color: 0x3b2318 }));
+      trunk.position.y = 1.2; g.add(trunk);
+      const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.65), new THREE.MeshStandardMaterial({ color: 0x1e3528, roughness: 0.9 }));
+      crown.position.y = 3.2; g.add(crown);
+      g.position.set(x, 0, z); scene.add(g);
+    }
+    [[-22,-10],[-22,4],[22,-10],[22,4],[-12,-14],[12,-14]].forEach(([x,z]) => addTree(x,z));
+
+    function addLamp(x, z) {
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 4.6, 6), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+      pole.position.y = 2.3; g.add(pole);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24), new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+      bulb.position.y = 4.7; g.add(bulb);
+      const l = new THREE.PointLight(0xf59e0b, 0.9, 12);
+      l.position.y = 4.5; g.add(l);
+      g.position.set(x, 0, z); scene.add(g);
+    }
+    [[-10, 12],[10, 12],[-10, -4],[10, -4]].forEach(([x,z]) => addLamp(x,z));
+
+    // =========================================================================
+    // 4. ARTICULATED 3D HUMANOID RIG BUILDER (8 Anatomical Parts)
+    // =========================================================================
+    function createHumanoidRig(opts = {}) {
+      const skin = opts.skin || 0xd8a48f;
+      const armor = opts.armor || 0x7f1d1d;
+      const accent = opts.accent || 0xf59e0b;
+      const eyeColor = opts.eyeColor || 0xff3b3b;
+      const scale = opts.scale || 1;
+
+      const root = new THREE.Group();
+      root.scale.setScalar(scale);
+
+      const matSkin = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.5, emissive: skin, emissiveIntensity: 0.08 });
+      const matArmor = new THREE.MeshStandardMaterial({ color: armor, roughness: 0.4, metalness: 0.45 });
+      const matAccent = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.3, metalness: 0.7 });
+      const matEye = new THREE.MeshBasicMaterial({ color: eyeColor });
+
+      // 4. Pelvis / Hips (Root Motion / CoM)
+      const hips = new THREE.Group(); hips.position.y = 1.0; root.add(hips);
+      const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.32), matArmor);
+      hips.add(pelvisMesh);
+
+      // 3. Thorax, Ribcage & Abdomen (3-segment spine)
+      const spine = new THREE.Group(); spine.position.y = 0.16; hips.add(spine);
+      const abdomen = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 0.28), matArmor);
+      abdomen.position.y = 0.14; spine.add(abdomen);
+      const chest = new THREE.Group(); chest.position.y = 0.30; spine.add(chest);
+      const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.34), matArmor);
+      chestMesh.position.y = 0.18; chest.add(chestMesh);
+      const upperChest = new THREE.Group(); upperChest.position.y = 0.38; chest.add(upperChest);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.38), matAccent);
+      crest.position.y = -0.05; upperChest.add(crest);
+
+      // 2. Neck & Clavicles (Auto-Lift Shoulders)
+      const neck = new THREE.Group(); neck.position.y = 0.05; upperChest.add(neck);
+      const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.18, 8), matSkin);
+      neckMesh.position.y = 0.08; neck.add(neckMesh);
+
+      // 1. Head, Cranium & Facial Rig (Separate Jaw + Glowing Eyes + SSS Ears)
+      const head = new THREE.Group(); head.position.y = 0.22; neck.add(head);
+      const cranium = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), matSkin);
+      cranium.position.y = 0.14; head.add(cranium);
+      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.04), matEye); eyeL.position.set(-0.08, 0.17, 0.16);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.08;
+      head.add(eyeL, eyeR);
+      const jaw = new THREE.Group(); jaw.position.set(0, 0.02, 0.08); head.add(jaw);
+      const jawMesh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.18), matSkin);
+      jaw.add(jawMesh);
+
+      // Helper for Arms + Twist Bones + Hands/Phalanges
+      function buildArm(side) {
+        const clavicle = new THREE.Group();
+        clavicle.position.set(side * 0.34, 0.0, 0);
+        upperChest.add(clavicle);
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), matAccent);
+        clavicle.add(pauldron);
+        const upperArm = new THREE.Group(); upperArm.position.set(side * 0.06, -0.04, 0); clavicle.add(upperArm);
+        const uaMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.34, 0.15), matArmor);
+        uaMesh.position.y = -0.17; upperArm.add(uaMesh);
+        const lowerArm = new THREE.Group(); lowerArm.position.set(0, -0.34, 0); upperArm.add(lowerArm);
+        const laMesh = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.13), matSkin);
+        laMesh.position.y = -0.16; lowerArm.add(laMesh);
+        const hand = new THREE.Group(); hand.position.set(0, -0.34, 0); lowerArm.add(hand);
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.08), matSkin);
+        hand.add(palm);
+        for (let f = -1; f <= 1; f++) {
+          const finger = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.07, 0.025), matSkin);
+          finger.position.set(f * 0.032, -0.08, 0.01);
+          hand.add(finger);
+        }
+        return { clavicle, upperArm, lowerArm, hand };
+      }
+      const armL = buildArm(-1);
+      const armR = buildArm(1);
+
+      // 7 & 8. Legs (Thigh, Knee, Shin, Foot, Toes)
+      function buildLeg(side) {
+        const upperLeg = new THREE.Group(); upperLeg.position.set(side * 0.16, -0.08, 0); hips.add(upperLeg);
+        const ulMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.18), matArmor);
+        ulMesh.position.y = -0.21; upperLeg.add(ulMesh);
+        const lowerLeg = new THREE.Group(); lowerLeg.position.set(0, -0.42, 0); upperLeg.add(lowerLeg);
+        const llMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.40, 0.15), matArmor);
+        llMesh.position.y = -0.20; lowerLeg.add(llMesh);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.28), matAccent);
+        foot.position.set(0, -0.42, 0.06); lowerLeg.add(foot);
+        return { upperLeg, lowerLeg, foot };
+      }
+      const legL = buildLeg(-1);
+      const legR = buildLeg(1);
+
+      return { root, hips, spine, chest, upperChest, neck, head, jaw, armL, armR, legL, legR, matArmor, matSkin };
+    }
+
+    function animateRig(rig, time, moving, attacking, speaking) {
+      // Breathing idle on 3-segment spine
+      rig.chest.rotation.x = Math.sin(time * 2.4) * 0.035;
+      rig.hips.position.y = 1.0 + Math.abs(Math.sin(time * (moving ? 9 : 2.4))) * (moving ? 0.06 : 0.02);
+
+      // Lip-sync jaw animation
+      rig.jaw.rotation.x = speaking ? Math.abs(Math.sin(time * 16)) * 0.35 : 0;
+
+      // Leg & Arm Swing
+      const swing = moving ? Math.sin(time * 9) * 0.6 : 0;
+      rig.legL.upperLeg.rotation.x = swing;
+      rig.legR.upperLeg.rotation.x = -swing;
+      rig.legL.lowerLeg.rotation.x = Math.max(0, -swing * 0.5);
+      rig.legR.lowerLeg.rotation.x = Math.max(0, swing * 0.5);
+
+      if (attacking > 0) {
+        // Clavicle Auto-Lift & Arm twist slash
+        rig.armR.clavicle.rotation.z = 0.28;
+        rig.armR.upperArm.rotation.x = -1.6 + attacking * 2.2;
+        rig.armR.lowerArm.rotation.y = Math.sin(attacking * Math.PI) * 0.7;
+      } else {
+        rig.armR.clavicle.rotation.z = 0;
+        rig.armR.upperArm.rotation.x = -swing * 0.6;
+        rig.armR.lowerArm.rotation.y = 0;
+      }
+      rig.armL.upperArm.rotation.x = swing * 0.6;
+    }
+
+    // =========================================================================
+    // 5. GAME STATE, CLASSES, ENTITIES & SHOCKWAVE
+    // =========================================================================
+    const CLASSES = {
+      darkRage: { name: 'Dark Rage', hp: 140, atk: 24, def: 6, speed: 9.5, swMult: 1.0, swCd: 3.5, armor: 0x7f1d1d, accent: 0xf59e0b },
+      angryPsych: { name: 'Angry Psychologist', hp: 120, atk: 20, def: 5, speed: 9.2, swMult: 1.45, swCd: 2.3, armor: 0x1e3a8a, accent: 0x38bdf8 },
+      darkAnger: { name: 'Dark Anger Alter', hp: 130, atk: 32, def: 5, speed: 11.2, swMult: 1.15, swCd: 3.2, armor: 0x18181b, accent: 0xef4444 }
+    };
+
+    let selectedClassKey = 'darkRage';
+    let gameRunning = false;
+    let mode = 'story'; // 'story' | 'endless'
+    let stage = 1;
+    let endlessLevel = 1;
+    let firstPerson = false;
+    let camYaw = 0;
+    let clock = new THREE.Clock();
+    let elapsed = 0;
+
+    let player = {
+      rig: null, x: 0, z: 4, yaw: 0,
+      hp: 140, maxHp: 140, atk: 24, def: 6, speed: 9.5,
+      xp: 0, xpNext: 60, level: 1, sp: 0, score: 0,
+      swCdMax: 3.5, swCd: 0, swMult: 1.0, atkCd: 0, atkAnim: 0,
+      skills: { hp: 0, atk: 0, sw: 0, cd: 0 },
+      dpCount: 3
+    };
+
+    let enemies = [];
+    let npcs = [];
+    let shockwaves = [];
+    let keys = {};
+
+    function showDialogue(speaker, text, forceDoom = false) {
+      document.getElementById('dialogue-speaker').textContent = speaker;
+      document.getElementById('dialogue-text').textContent = text;
+      document.getElementById('dialogue-box').classList.remove('hidden');
+      speakVoice(text, forceDoom);
+    }
+
+    function spawnDamageText(x, y, z, text, color = '#fde047') {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = 'dmg-float text-sm sm:text-base';
+      el.style.left = sx + 'px'; el.style.top = sy + 'px'; el.style.color = color;
+      el.textContent = text;
+      document.getElementById('world-labels').appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function setupNPCs() {
+      npcs.forEach(n => scene.remove(n.rig.root));
+      npcs = [];
+      const defs = [
+        { name: 'Octon (NPC)', x: -9, z: 2, armor: 0x374151, accent: 0x60a5fa, line: 'Dark Rage, we studied psychology to apologize. Please let go of your anger!' },
+        { name: 'Moron (NPC)', x: -6, z: 0, armor: 0x3f3f46, accent: 0xa78bfa, line: 'We are sorry for calling you Dark Anger back in Rages University.' },
+        { name: 'Soulmaro (Death)', x: 8, z: -8, armor: 0x09090b, accent: 0xdc2626, line: 'I am Soulmaro. Friends matter—do not die alone with your hatred at the crosswalk.' }
+      ];
+      defs.forEach(d => {
+        const rig = createHumanoidRig({ armor: d.armor, accent: d.accent, eyeColor: 0xfde047 });
+        rig.root.position.set(d.x, 0, d.z);
+        scene.add(rig.root);
+        npcs.push({ ...d, rig });
+      });
+    }
+
+    function clearEnemies() {
+      enemies.forEach(e => scene.remove(e.rig.root));
+      enemies = [];
+    }
+
+    function spawnWave() {
+      clearEnemies();
+      const lvl = mode === 'endless' ? endlessLevel : stage;
+      const count = mode === 'endless' ? Math.min(18, 3 + Math.floor(lvl * 0.45)) : Math.min(10, 2 + stage);
+      const hpScale = mode === 'endless' ? Math.round(55 * Math.pow(1.13, lvl - 1)) : (50 + stage * 35);
+      const atkScale = mode === 'endless' ? Math.round(8 + lvl * 1.4) : (7 + stage * 3);
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count;
+        const dist = 10 + Math.random() * 6;
+        const rig = createHumanoidRig({ armor: 0x3b0764, accent: 0xef4444, eyeColor: 0xff2222, scale: 0.95 });
+        rig.root.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist - 4);
+        scene.add(rig.root);
+        enemies.push({
+          name: 'Shadow Bully', isBoss: false, rig,
+          x: rig.root.position.x, z: rig.root.position.z,
+          hp: hpScale, maxHp: hpScale, atk: atkScale, speed: 3.1 + Math.min(2.5, lvl * 0.05), atkCd: 0, flash: 0
+        });
+      }
+
+      // Spawn Boss
+      const bossNames = ['Octon & Moron Duo', 'Dark Anger Alter', 'Soulmaro, God of Death'];
+      const bName = mode === 'endless'
+        ? `${bossNames[lvl % bossNames.length]} (E-${lvl})`
+        : bossNames[(stage - 1) % bossNames.length];
+      const bHp = mode === 'endless' ? Math.round(280 * Math.pow(1.15, lvl - 1)) : (220 + stage * 140);
+      const bRig = createHumanoidRig({ armor: 0x09090b, accent: 0xf59e0b, eyeColor: 0xff0000, scale: 1.45 });
+      bRig.root.position.set(0, 0, -14);
+      scene.add(bRig.root);
+      enemies.push({
+        name: bName, isBoss: true, rig: bRig,
+        x: 0, z: -14, hp: bHp, maxHp: bHp, atk: atkScale * 1.5, speed: 3.3, atkCd: 0, flash: 0
+      });
+
+      sfxBossSpawn();
+      showDialogue(bName, mode === 'endless' ? `Endless Level ${lvl} begins! Prepare to face your karma!` : `Stage ${stage}: Face your betrayal!`, true);
+      updateHUD();
+    }
+
+    function startGame(chosenMode) {
+      initAudio();
+      mode = chosenMode;
+      stage = 1;
+      endlessLevel = 1;
+      const cls = CLASSES[selectedClassKey];
+
+      if (player.rig) scene.remove(player.rig.root);
+      player.rig = createHumanoidRig({ armor: cls.armor, accent: cls.accent, eyeColor: 0xffdd55 });
+      scene.add(player.rig.root);
+
+      player.x = 0; player.z = 5; player.yaw = 0;
+      player.maxHp = cls.hp; player.hp = cls.hp;
+      player.atk = cls.atk + 10; // Broken Memories equipped
+      player.def = cls.def + 5;  // Karma Shield equipped
+      player.speed = cls.speed;
+      player.swMult = cls.swMult;
+      player.swCdMax = cls.swCd;
+      player.swCd = 0; player.xp = 0; player.xpNext = 60;
+      player.level = 1; player.sp = 0; player.score = 0;
+      player.skills = { hp: 0, atk: 0, sw: 0, cd: 0 };
+      player.dpCount = 3;
+
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('hud-name').textContent = cls.name;
+      closeModals();
+
+      setupNPCs();
+      spawnWave();
+      gameRunning = true;
+      startAmbientMusic();
+      showDialogue(cls.name, 'Press SPACEBAR for Shockwave! Defeat the boss to unlock Endless Mode up to Level 100.');
+    }
+
+    // =========================================================================
+    // 6. COMBAT: ATTACK & SPACEBAR SHOCKWAVE
+    // =========================================================================
+    function playerAttack() {
+      if (!gameRunning || player.atkCd > 0) return;
+      player.atkCd = 0.28;
+      player.atkAnim = 1.0;
+      sfxSlash();
+
+      let hitAny = false;
+      enemies.forEach(e => {
+        const dx = e.x - player.x, dz = e.z - player.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 4.5) {
+          hitAny = true;
+          const dmg = Math.round(player.atk * (0.9 + Math.random() * 0.25));
+          damageEnemy(e, dmg, false);
+          // slight knockback
+          e.x += (dx / (dist || 1)) * 0.7;
+          e.z += (dz / (dist || 1)) * 0.7;
+        }
+      });
+      if (hitAny) sfxHit();
+    }
+
+    function triggerShockwave() {
+      if (!gameRunning || player.swCd > 0) return;
+      player.swCd = Math.max(1.0, player.swCdMax - player.skills.cd * 0.4);
+      sfxShockwave();
+      speakVoice('Shockwave!', true);
+
+      // 3D expanding glowing ring
+      const ringGeo = new THREE.RingGeometry(0.8, 1.9, 40);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.95 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(player.x, 0.25, player.z);
+      scene.add(ring);
+      shockwaves.push({ mesh: ring, age: 0, maxAge: 0.65 });
+
+      const radius = 15.5 * 1.25; // Rage Aura boost
+      const flat = (player.atk * 2.4 + 45) * (player.swMult + player.skills.sw * 0.15);
+      enemies.forEach(e => {
+        const dx = e.x - player.x, dz = e.z - player.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= radius) {
+          // Huge percentage + flat damage to clear high-HP swarms fast
+          const pct = e.isBoss ? 0.34 : 0.68;
+          const dmg = Math.round(flat + e.maxHp * pct);
+          damageEnemy(e, dmg, true);
+          e.x += (dx / (dist || 1)) * 3.8;
+          e.z += (dz / (dist || 1)) * 3.8;
+        }
+      });
+    }
+
+    function damageEnemy(e, dmg, isShockwave) {
+      e.hp -= dmg;
+      e.flash = 0.15;
+      spawnDamageText(e.x, e.isBoss ? 3.4 : 2.1, e.z, (isShockwave ? '💥 ' : '') + dmg, isShockwave ? '#f59e0b' : '#f87171');
+      if (e.hp <= 0) {
+        scene.remove(e.rig.root);
+        player.score += e.isBoss ? 500 : 100;
+        gainXP(e.isBoss ? 65 : 22);
+        if (player.score > highscores.bestScore) highscores.bestScore = player.score;
+        if (e.isBoss) {
+          highscores.bossesDefeated++;
+          saveHighscores();
+          onBossDefeated();
+        } else {
+          saveHighscores();
+        }
+      }
+      enemies = enemies.filter(item => item.hp > 0);
+    }
+
+    function gainXP(amount) {
+      player.xp += amount;
+      while (player.xp >= player.xpNext) {
+        player.xp -= player.xpNext;
+        player.level++;
+        player.sp++;
+        player.xpNext = Math.round(player.xpNext * 1.28);
+        player.maxHp += 15;
+        player.hp = player.maxHp;
+        player.atk += 3;
+        if (player.level > highscores.highestLevel) highscores.highestLevel = player.level;
+        saveHighscores();
+        sfxLevelUp();
+        spawnDamageText(player.x, 2.8, player.z, 'LEVEL UP! +1 SP', '#38bdf8');
+      }
+    }
+
+    function onBossDefeated() {
+      gameRunning = false;
+      if (mode === 'endless' && endlessLevel > highscores.bestEndless) {
+        highscores.bestEndless = endlessLevel;
+        saveHighscores();
+      }
+      if (mode === 'endless' && endlessLevel >= 100) {
+        document.getElementById('modal-victory').classList.remove('hidden');
+        return;
+      }
+      document.getElementById('bd-score').textContent = player.score;
+      document.getElementById('bd-bosses').textContent = highscores.bossesDefeated;
+      document.getElementById('boss-defeated-sub').textContent = mode === 'endless'
+        ? `Endless Level ${endlessLevel}/100 cleared! Continue scaling up!`
+        : `Stage ${stage} Boss defeated! Proceed to Next Level or enter Endless Game.`;
+      document.getElementById('modal-boss-defeated').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. MODALS, SKILLS & INVENTORY
+    // =========================================================================
+    window.openModal = (id) => {
+      closeModals();
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById('sk-sp').textContent = player.sp;
+      document.getElementById('sk-hp-lvl').textContent = player.skills.hp;
+      document.getElementById('sk-atk-lvl').textContent = player.skills.atk;
+      document.getElementById('sk-sw-lvl').textContent = player.skills.sw;
+      document.getElementById('sk-cd-lvl').textContent = player.skills.cd;
+      document.getElementById('inv-dp').textContent = player.dpCount;
+      syncHighscoreUI();
+    };
+    window.closeModals = () => {
+      ['modal-rig','modal-skills','modal-inv','modal-story','modal-scores'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+    };
+    window.upgradeSkill = (type) => {
+      if (player.sp <= 0) return;
+      player.sp--;
+      player.skills[type]++;
+      if (type === 'hp') { player.maxHp += 30; player.hp = player.maxHp; }
+      if (type === 'atk') player.atk += 8;
+      sfxLevelUp();
+      openModal('modal-skills');
+    };
+    window.useItem = (item) => {
+      if (item === 'dp' && player.dpCount > 0) {
+        player.dpCount--;
+        player.hp = Math.min(player.maxHp, Math.round(player.hp + player.maxHp * 0.6));
+        player.swCd = 0;
+        spawnDamageText(player.x, 2.5, player.z, '+DOPAMINE HEAL', '#34d399');
+        document.getElementById('inv-dp').textContent = player.dpCount;
+      }
+    };
+
+    // =========================================================================
+    // 8. HUD & MINI-MAP UPDATE
+    // =========================================================================
+    const mmCtx = document.getElementById('minimap').getContext('2d');
+    function updateHUD() {
+      document.getElementById('hud-lvl').textContent = 'LVL ' + player.level;
+      document.getElementById('hud-hp-bar').style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
+      document.getElementById('hud-hp-text').textContent = `${Math.max(0, Math.round(player.hp))} / ${player.maxHp}`;
+      const swPct = player.swCd <= 0 ? 100 : (1 - player.swCd / Math.max(1, player.swCdMax - player.skills.cd * 0.4)) * 100;
+      document.getElementById('hud-rage-bar').style.width = Math.max(0, Math.min(100, swPct)) + '%';
+      document.getElementById('hud-rage-text').textContent = player.swCd <= 0 ? 'SHOCKWAVE READY (SPACE)' : `RECHARGING ${player.swCd.toFixed(1)}s`;
+      document.getElementById('hud-xp-bar').style.width = Math.min(100, (player.xp / player.xpNext) * 100) + '%';
+      document.getElementById('hud-score').textContent = player.score;
+      const spBadge = document.getElementById('hud-sp-badge');
+      spBadge.classList.toggle('hidden', player.sp <= 0);
+      spBadge.textContent = 'SP: ' + player.sp;
+
+      document.getElementById('hud-mode').textContent = mode === 'endless' ? `ENDLESS • LVL ${endlessLevel}/100` : `STORY • STAGE ${stage}`;
+      document.getElementById('hud-enemies').textContent = 'Enemies: ' + enemies.length;
+
+      const boss = enemies.find(e => e.isBoss);
+      const bw = document.getElementById('boss-hp-wrap');
+      if (boss) {
+        bw.classList.remove('hidden');
+        document.getElementById('boss-name').textContent = boss.name;
+        document.getElementById('boss-hp-text').textContent = `${Math.max(0, Math.round(boss.hp))} / ${boss.maxHp}`;
+        document.getElementById('boss-hp-bar').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+      } else bw.classList.add('hidden');
+
+      // Mini-map
+      mmCtx.clearRect(0, 0, 96, 96);
+      mmCtx.fillStyle = '#0d070a'; mmCtx.fillRect(0, 0, 96, 96);
+      const toM = (v) => 48 + (v / MAP_LIMIT) * 40;
+      npcs.forEach(n => { mmCtx.fillStyle = '#38bdf8'; mmCtx.fillRect(toM(n.x)-2, toM(n.z)-2, 4, 4); });
+      enemies.forEach(e => {
+        mmCtx.fillStyle = e.isBoss ? '#f59e0b' : '#ef4444';
+        const s = e.isBoss ? 6 : 4;
+        mmCtx.beginPath(); mmCtx.arc(toM(e.x), toM(e.z), s/2, 0, Math.PI*2); mmCtx.fill();
+      });
+      mmCtx.fillStyle = '#22c55e';
+      mmCtx.beginPath(); mmCtx.arc(toM(player.x), toM(player.z), 3.5, 0, Math.PI*2); mmCtx.fill();
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.class-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.class-btn').forEach(b => b.classList.remove('border-amber-400','bg-red-950/60','border-2'));
+        btn.classList.add('border-amber-400','bg-red-950/60','border-2');
+        selectedClassKey = btn.dataset.class;
+      });
+    });
+
+    document.getElementById('btn-start-story').addEventListener('click', () => startGame('story'));
+    document.getElementById('btn-start-endless').addEventListener('click', () => startGame('endless'));
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      document.getElementById('modal-boss-defeated').classList.add('hidden');
+      if (mode === 'endless') endlessLevel++; else stage++;
+      player.hp = player.maxHp;
+      gameRunning = true;
+      spawnWave();
+    });
+    document.getElementById('btn-endless-mode').addEventListener('click', () => {
+      document.getElementById('modal-boss-defeated').classList.add('hidden');
+      mode = 'endless';
+      player.hp = player.maxHp;
+      gameRunning = true;
+      spawnWave();
+    });
+    document.getElementById('btn-new-game').addEventListener('click', () => {
+      document.getElementById('modal-victory').classList.add('hidden');
+      startGame('story');
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      document.getElementById('modal-gameover').classList.add('hidden');
+      startGame(mode);
+    });
+    document.getElementById('btn-go-endless').addEventListener('click', () => {
+      document.getElementById('modal-gameover').classList.add('hidden');
+      startGame('endless');
+    });
+
+    document.getElementById('btn-view').addEventListener('click', () => firstPerson = !firstPerson);
+    document.getElementById('btn-audio').addEventListener('click', (e) => {
+      sfxEnabled = !sfxEnabled;
+      e.target.textContent = 'SFX: ' + (sfxEnabled ? 'ON' : 'OFF');
+    });
+    document.getElementById('btn-voice-mode').addEventListener('click', () => {
+      voiceMode = voiceMode === 'mixed' ? 'doom' : (voiceMode === 'doom' ? 'asian' : 'mixed');
+      document.getElementById('hud-voice-tag').textContent = 'Voice: ' + (voiceMode === 'mixed' ? 'Doom+Asian' : voiceMode.toUpperCase());
+      speakVoice('Voice mode changed.');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); triggerShockwave(); }
+      if (e.code === 'KeyF') playerAttack();
+      if (e.code === 'KeyV') firstPerson = !firstPerson;
+      if (e.code === 'KeyT' && gameRunning) {
+        const near = npcs.find(n => Math.hypot(n.x - player.x, n.z - player.z) < 4.5);
+        if (near) showDialogue(near.name, near.line);
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      if (gameRunning && e.button === 0) playerAttack();
+    });
+    let dragging = false, lastX = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => dragging = false);
+    window.addEventListener('pointermove', (e) => {
+      if (dragging && gameRunning) { camYaw -= (e.clientX - lastX) * 0.006; lastX = e.clientX; }
+    });
+
+    // Mobile button bindings
+    const bindTouch = (id, code) => {
+      const el = document.getElementById(id); if (!el) return;
+      el.addEventListener('pointerdown', () => keys[code] = true);
+      el.addEventListener('pointerup', () => keys[code] = false);
+      el.addEventListener('pointerleave', () => keys[code] = false);
+    };
+    bindTouch('m-up', 'KeyW'); bindTouch('m-down', 'KeyS');
+    bindTouch('m-left', 'KeyA'); bindTouch('m-right', 'KeyD');
+    document.getElementById('m-atk').addEventListener('pointerdown', playerAttack);
+    document.getElementById('m-shock').addEventListener('pointerdown', triggerShockwave);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 10. MAIN ANIMATION LOOP
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      elapsed += dt;
+
+      // Animate moving car on crosswalk road
+      carGroup.position.x += dt * 15;
+      if (carGroup.position.x > 34) carGroup.position.x = -34;
+
+      if (gameRunning && player.rig) {
+        if (keys['KeyQ']) camYaw += dt * 2.0;
+        if (keys['KeyE']) camYaw -= dt * 2.0;
+
+        let mx = 0, mz = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) mz -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) mz += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+        const moving = (mx !== 0 || mz !== 0);
+        if (moving) {
+          const len = Math.hypot(mx, mz);
+          mx /= len; mz /= len;
+          const sin = Math.sin(camYaw), cos = Math.cos(camYaw);
+          const wx = mx * cos + mz * sin;
+          const wz = -mx * sin + mz * cos;
+          player.x = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, player.x + wx * player.speed * dt));
+          player.z = Math.max(-MAP_LIMIT, Math.min(MAP_LIMIT, player.z + wz * player.speed * dt));
+          player.yaw = Math.atan2(wx, wz);
+        }
+
+        player.rig.root.position.set(player.x, 0, player.z);
+        player.rig.root.rotation.y = player.yaw;
+
+        if (player.swCd > 0) player.swCd = Math.max(0, player.swCd - dt);
+        if (player.atkCd > 0) player.atkCd = Math.max(0, player.atkCd - dt);
+        if (player.atkAnim > 0) player.atkAnim = Math.max(0, player.atkAnim - dt * 4);
+        if (speakingTimer > 0) speakingTimer = Math.max(0, speakingTimer - dt);
+
+        animateRig(player.rig, elapsed, moving, player.atkAnim, speakingTimer > 0);
+        npcs.forEach(n => animateRig(n.rig, elapsed, false, 0, false));
+
+        // Enemy AI
+        enemies.forEach(e => {
+          const dx = player.x - e.x, dz = player.z - e.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.8) {
+            e.x += (dx / dist) * e.speed * dt;
+            e.z += (dz / dist) * e.speed * dt;
+            e.rig.root.rotation.y = Math.atan2(dx, dz);
+          }
+          e.rig.root.position.set(e.x, 0, e.z);
+          animateRig(e.rig, elapsed + e.x, dist > 1.8, e.atkCd > 0.7 ? 1 : 0, e.isBoss && speakingTimer > 0);
+
+          if (e.flash > 0) {
+            e.flash -= dt;
+            e.rig.matArmor.emissive.setHex(0xffffff);
+            e.rig.matArmor.emissiveIntensity = 0.8;
+          } else {
+            e.rig.matArmor.emissiveIntensity = 0;
+          }
+
+          if (e.atkCd > 0) e.atkCd -= dt;
+          if (dist < 2.2 && e.atkCd <= 0) {
+            e.atkCd = 1.15;
+            const dmg = Math.max(2, Math.round(e.atk - player.def));
+            player.hp -= dmg;
+            spawnDamageText(player.x, 2.3, player.z, '-' + dmg, '#fca5a5');
+            if (player.hp <= 0) {
+              player.hp = 0;
+              gameRunning = false;
+              document.getElementById('modal-gameover').classList.remove('hidden');
+            }
+          }
+        });
+
+        // Shockwave rings
+        shockwaves.forEach(s => {
+          s.age += dt;
+          const t = s.age / s.maxAge;
+          s.mesh.scale.setScalar(1 + t * 12);
+          s.mesh.material.opacity = Math.max(0, 1 - t);
+          if (s.age >= s.maxAge) scene.remove(s.mesh);
+        });
+        shockwaves = shockwaves.filter(s => s.age < s.maxAge);
+
+        // Camera (3P / 1P)
+        if (firstPerson) {
+          camera.position.set(player.x, 1.85, player.z);
+          camera.lookAt(player.x - Math.sin(camYaw) * 10, 1.65, player.z - Math.cos(camYaw) * 10);
+        } else {
+          const dist = 11.5;
+          camera.position.set(player.x + Math.sin(camYaw) * dist, 6.2, player.z + Math.cos(camYaw) * dist);
+          camera.lookAt(player.x, 1.4, player.z);
+        }
+
+        updateHUD();
+      } else {
+        // Gentle title screen orbit
+        camera.position.set(Math.sin(elapsed * 0.22) * 20, 9.5, Math.cos(elapsed * 0.22) * 20);
+        camera.lookAt(0, 2, -6);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      loadHighscores();
+      animate();
+    };
+  </script>
+</body>
+</html>
